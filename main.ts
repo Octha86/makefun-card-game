@@ -16,12 +16,13 @@ const template = readFileSync(join(root, "game", "template.html"), "utf8");
 if (!template.includes("/*__LOGIC__*/")) throw new Error("template placeholder missing");
 const page = template.replace("/*__LOGIC__*/", () => logic);
 if (/https?:\/\//.test(page)) throw new Error("game must make no network references");
-writeFileSync(join(root, "game", "index.html"), page);
-
 // --- hand it in ---
+// The grader mounts the repository read-only, so the rebuilt page is
+// written only into the output copy, never back into the repo.
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(out, { recursive: true });
 cpSync(join(root, "game"), join(out, "game"), { recursive: true });
+writeFileSync(join(out, "game", "index.html"), page);
 cpSync(join(root, "screenshots"), join(out, "screenshots"), { recursive: true });
 writeFileSync(
   join(out, "dossier.json"),
