@@ -3,7 +3,7 @@
 // template, so what ships is exactly what the tests exercised. Step two
 // hands the game in: game/ and screenshots/ are copied to the output
 // directory and dossier.json is written with the kit's vendored library.
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
@@ -22,6 +22,10 @@ if (/https?:\/\//.test(page)) throw new Error("game must make no network referen
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(out, { recursive: true });
 cpSync(join(root, "game"), join(out, "game"), { recursive: true });
+// cpSync preserves the read-only modes of the grader-mounted repo (0444
+// files, 0555 dirs), so make the output copy writable before overwriting.
+chmodSync(join(out, "game"), 0o755);
+chmodSync(join(out, "game", "index.html"), 0o644);
 writeFileSync(join(out, "game", "index.html"), page);
 cpSync(join(root, "screenshots"), join(out, "screenshots"), { recursive: true });
 writeFileSync(
