@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Market Duel — a card game of the night market</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Georgia,'Palatino Linotype',serif}
+body{background:radial-gradient(1200px 700px at 50% -10%,#3a2a5e,#17102b 60%,#0d0819);
+ color:#f7ead2;min-height:100vh;overflow-x:hidden}
+.lanterns{position:fixed;inset:0;pointer-events:none;font-size:26px;opacity:.85}
+.lanterns span{position:absolute;animation:sway 5s ease-in-out infinite alternate;
+ filter:drop-shadow(0 0 14px #ffb347)}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 18px 30px;position:relative}
+h1{font-size:54px;letter-spacing:1px;text-align:center;color:#ffd98a;
+ text-shadow:0 0 24px #ff9d3c,0 3px 0 #7a3c00}
+.sub{text-align:center;color:#e8cfa3;font-style:italic;margin:6px 0 18px;font-size:18px}
+.panel{background:linear-gradient(180deg,rgba(58,38,92,.92),rgba(34,22,60,.95));
+ border:2px solid #b98a3e;border-radius:18px;padding:18px;box-shadow:0 18px 50px #000a}
+button{cursor:pointer;border:2px solid #ffd98a;background:linear-gradient(180deg,#b3541e,#8a3a10);
+ color:#fff7e6;font-size:18px;padding:12px 26px;border-radius:12px;font-family:inherit;
+ box-shadow:0 6px 0 #5c2408;transition:transform .08s}
+button:hover{transform:translateY(-2px)}button:disabled{opacity:.45;cursor:default;transform:none}
+.big{font-size:24px;padding:16px 44px}
+.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;align-items:center}
+.rules{max-width:760px;margin:18px auto;line-height:1.55;font-size:17px}
+.rules li{margin:7px 0 7px 22px}
+select{font-size:17px;padding:10px;border-radius:10px;background:#2a1c4a;color:#f7ead2;border:2px solid #b98a3e}
+/* battle */
+.hero{display:flex;align-items:center;gap:16px;padding:8px 14px;border-radius:14px;
+ background:linear-gradient(90deg,rgba(90,55,20,.55),rgba(40,25,70,.55));border:1px solid #b98a3e88}
+.face{font-size:52px;background:#2a1c4a;border:3px solid #ffd98a;border-radius:50%;
+ width:84px;height:84px;display:grid;place-items:center;flex:none}
+.face.targetable{cursor:pointer;box-shadow:0 0 0 4px #ff5252,0 0 26px #ff5252}
+.hname{font-size:22px;color:#ffd98a}
+.life{font-size:30px;font-weight:bold}.life small{font-size:15px;color:#e8cfa3}
+.mana{font-size:20px;letter-spacing:2px}
+.meta{margin-left:auto;text-align:right;color:#e8cfa3;font-size:15px;line-height:1.5}
+.board{display:flex;gap:14px;justify-content:center;min-height:196px;padding:14px 6px;flex-wrap:wrap}
+.slot{width:138px;height:188px;border:2px dashed #b98a3e55;border-radius:14px;display:grid;place-items:center;color:#b98a3e88;font-size:30px}
+.card{width:138px;height:188px;border-radius:14px;padding:8px;position:relative;flex:none;
+ background:linear-gradient(165deg,#fff6df,#f3ddae 55%,#e5c584);color:#3a2410;
+ border:3px solid var(--suit,#b98a3e);box-shadow:0 10px 22px #0009;transition:transform .12s,box-shadow .12s}
+.card .cost{position:absolute;top:-10px;left:-10px;width:38px;height:38px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffe9a8,#ff9d3c);border:2px solid #7a3c00;
+ display:grid;place-items:center;font-weight:bold;font-size:19px}
+.card .suit{position:absolute;top:6px;right:8px;font-size:19px}
+.card .art{font-size:54px;text-align:center;margin:16px 0 2px;filter:drop-shadow(0 4px 4px #0005)}
+.card .cname{font-weight:bold;text-align:center;font-size:15px;line-height:1.15;min-height:34px}
+.card .ctext{font-size:11.5px;text-align:center;color:#5c4020;line-height:1.25}
+.card .stats{position:absolute;bottom:6px;left:8px;right:8px;display:flex;justify-content:space-between;
+ font-weight:bold;font-size:20px}
+.card .atk{background:#8a3a10;color:#fff;border-radius:8px;padding:0 9px}
+.card .hp{background:#2e6b30;color:#fff;border-radius:8px;padding:0 9px}
+.card .hp.hurt{background:#b02a2a}
+.card.back{background:repeating-linear-gradient(45deg,#4a2c7a,#4a2c7a 10px,#3a2266 10px,#3a2266 20px);
+ display:grid;place-items:center;font-size:52px;color:#ffd98a}
+.hand{display:flex;gap:12px;justify-content:center;padding:16px 6px 4px;flex-wrap:wrap;min-height:214px}
+.hand .card{cursor:pointer}
+.hand .card:hover{transform:translateY(-14px) rotate(-1deg)}
+.hand .card.unaffordable{filter:grayscale(.75) brightness(.75);cursor:not-allowed}
+.board .card.ready{box-shadow:0 0 0 3px #7bc96f,0 10px 22px #0009;cursor:pointer}
+.board .card.selected{box-shadow:0 0 0 4px #ffd98a,0 0 30px #ffb347;transform:translateY(-8px)}
+.board .card.targetable{cursor:pointer;box-shadow:0 0 0 4px #ff5252,0 0 26px #ff5252}
+.board .card.sleepy{filter:saturate(.55) brightness(.85)}
+.midbar{display:flex;align-items:center;gap:16px;padding:6px 4px}
+.turnbanner{font-size:21px;color:#ffd98a}
+.log{flex:1;height:64px;overflow-y:auto;background:#120b24cc;border:1px solid #b98a3e66;
+ border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.45;color:#e8cfa3}
+.overlay{position:fixed;inset:0;background:#0d0819d9;display:grid;place-items:center;z-index:5}
+.overlay .panel{text-align:center;max-width:640px}
+.overlay h1{font-size:64px}
+.hidden{display:none!important}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hint{text-align:center;color:#cbb27f;font-size:14px;margin-top:8px}
+</style></head><body>
+<div class="lanterns" id="lanterns"></div>
+<div class="wrap">
+  <!-- TITLE -->
+  <section id="title">
+    <div style="text-align:center;font-size:64px">🏮 🃏 🏮</div>
+    <h1>Lantern Market Duel</h1>
+    <p class="sub">Out-bargain Baron Bara under the festival lanterns — a complete card duel in one stall.</p>
+    <div class="panel">
+      <div class="row">
+        <label style="font-size:18px">Difficulty
+          <select id="difficulty"><option value="easy">Easy · Baron 16 Life</option>
+          <option value="normal" selected>Normal · Baron 20 Life</option>
+          <option value="hard">Hard · Baron 24 Life</option></select></label>
+        <button class="big" id="playBtn">▶ &nbsp;Open the stall &amp; play</button>
+        <button id="soundBtn">🔊 Sound on</button>
+      </div>
+      <ul class="rules">
+        <li>🎯 <b>Goal:</b> bring Baron Bara from 20 Life to 0 before he does the same to you.</li>
+        <li>🏮 <b>Lanterns</b> are your mana: you gain one each turn (max 8) and they refill. Baron Bara opens first, so his lanterns ramp one turn ahead.</li>
+        <li>🃏 Click a card in your hand to play it. Allies wait a turn unless they have <b>Haste</b>; <b>Taunt</b> allies must be attacked first.</li>
+        <li>⚔️ Click a glowing ally, then click an enemy ally or Baron Bara himself. Allies deal their ⚔ to each other.</li>
+        <li>🌶️ Four suits — 🔥 Api, 🌊 Laut, 🌿 Rempah, 🪁 Angin — 16 original cards, spells included.</li>
+        <li>⌨️ Keys: <b>1–8</b> play a card, <b>E</b> end turn, <b>R</b> rematch.</li>
+      </ul>
+    </div>
+    <p class="hint">Plays fully offline · mouse &amp; keyboard · no downloads, no network</p>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="battle" class="hidden">
+    <div class="hero" id="enemyHero"></div>
+    <div class="hand" id="enemyHand" style="min-height:0;padding:8px 6px 0"></div>
+    <div class="board" id="enemyBoard"></div>
+    <div class="midbar">
+      <div class="turnbanner" id="turnBanner"></div>
+      <div class="log" id="log"></div>
+      <button id="endBtn">End turn ⏭</button>
+    </div>
+    <div class="board" id="playerBoard"></div>
+    <div class="hero" id="playerHero"></div>
+    <div class="hand" id="hand"></div>
+    <p class="hint" id="hint">Click a card to play it · click a glowing ally to attack · E ends your turn</p>
+  </section>
+</div>
+
+<!-- END -->
+<div class="overlay hidden" id="endOverlay"><div class="panel">
+  <div style="font-size:84px" id="endArt">🏆</div>
+  <h1 id="endTitle">You win!</h1>
+  <p class="sub" id="endText"></p>
+  <p style="font-size:20px;margin-bottom:18px" id="endScore"></p>
+  <div class="row"><button class="big" id="rematchBtn">↻ Rematch</button>
+  <button id="menuBtn">Back to title</button></div>
+</div></div>
+
+<script type="module">
+// Lantern Market Duel — pure game logic (no DOM), shared by the page and tests.
+const SUITS = {
+  api:    { icon: "🔥", name: "Api",    color: "#ff7a45" },
+  laut:   { icon: "🌊", name: "Laut",   color: "#3fb6d9" },
+  rempah: { icon: "🌿", name: "Rempah", color: "#7bc96f" },
+  angin:  { icon: "🪁", name: "Angin",  color: "#c9a7eb" },
+};
+// cost, atk, hp; kw: haste | taunt | shield ; fx on play
+const CARDS = [
+  { id:"sate",    name:"Sate Ember Imp",     suit:"api",    cost:1, atk:2, hp:1, art:"🍢", text:"A tiny grill spirit, always first to the coals." },
+  { id:"lampion", name:"Lantern Keeper",     suit:"angin",  cost:1, atk:1, hp:3, art:"🏮", text:"Her light never gutters, even in a storm." },
+  { id:"nelayan", name:"Dawn Fisher",        suit:"laut",   cost:2, atk:2, hp:3, art:"🎣", text:"Casts before sunrise, catches secrets." },
+  { id:"cabai",   name:"Cabai Daredevil",    suit:"rempah", cost:2, atk:3, hp:2, art:"🌶️", kw:"haste", text:"Haste. Too hot to wait a turn." },
+  { id:"becak",   name:"Becak Charger",      suit:"angin",  cost:2, atk:3, hp:2, art:"🛺", kw:"haste", text:"Haste. Rings his bell and charges." },
+  { id:"karang",  name:"Coral Bulwark",      suit:"laut",   cost:3, atk:1, hp:6, art:"🪸", kw:"taunt", text:"Taunt. The reef protects its own." },
+  { id:"kunyit",  name:"Turmeric Alchemist", suit:"rempah", cost:3, atk:2, hp:4, art:"🧪", fx:"heal3", text:"On play: restore 3 Life to your hero." },
+  { id:"wayang",  name:"Shadow Puppeteer",   suit:"angin",  cost:3, atk:3, hp:3, art:"🎭", fx:"draw1", text:"On play: draw a card." },
+  { id:"naga",    name:"Kite Dragon",        suit:"angin",  cost:4, atk:4, hp:4, art:"🐉", text:"Paper wings, monsoon heart." },
+  { id:"bajak",   name:"Spice Corsair",      suit:"laut",   cost:4, atk:5, hp:3, art:"🏴‍☠️", text:"Steals nutmeg and never pays harbour fees." },
+  { id:"merapi",  name:"Merapi Golem",       suit:"api",    cost:5, atk:5, hp:6, art:"🌋", kw:"taunt", text:"Taunt. Born of ash, sworn to the market." },
+  { id:"ratu",    name:"Night Market Queen", suit:"rempah", cost:6, atk:6, hp:7, art:"👑", fx:"buffAll", text:"On play: your other allies gain +1/+1." },
+  { id:"sambal",  name:"Sambal Splash",      suit:"rempah", cost:1, spell:true, art:"🥣", fx:"burn2", text:"Spell: deal 2 damage to the enemy hero." },
+  { id:"ombak",   name:"Harbour Wave",       suit:"laut",   cost:3, spell:true, art:"🌊", fx:"wave", text:"Spell: deal 2 damage to all enemy allies." },
+  { id:"kopi",    name:"Kopi Tubruk",        suit:"api",    cost:2, spell:true, art:"☕", fx:"draw2", text:"Spell: draw 2 cards. Strong enough to stand a spoon." },
+  { id:"berkat",  name:"Market Blessing",    suit:"angin",  cost:2, spell:true, art:"✨", fx:"heal5", text:"Spell: restore 5 Life to your hero." },
+];
+const byId = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const cardById = id => byId[id];
+
+let uid = 1;
+function makeDeck(rng = Math.random) {
+  const ids = [];
+  for (const c of CARDS) { ids.push(c.id); if (c.cost <= 3) ids.push(c.id); }
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return ids;
+}
+function hero(name, art) {
+  return { name, art, life: 20, maxLife: 20, mana: 0, maxMana: 0,
+           deck: [], hand: [], board: [], discard: [] };
+}
+function newGame(rng = Math.random, difficulty = "normal") {
+  const g = { turn: 1, active: "player", over: null, log: [], difficulty,
+              player: hero("You — Stall Keeper", "🧑‍🍳"),
+              enemy: hero("Rival — Baron Bara", "🎩") };
+  if (difficulty === "hard") { g.enemy.life = 24; g.enemy.maxLife = 24; }
+  if (difficulty === "easy") { g.enemy.life = 16; g.enemy.maxLife = 16; }
+  g.enemy.maxMana = 1; // Baron Bara opens his stall first: +1 lantern ramp
+  g.player.deck = makeDeck(rng); g.enemy.deck = makeDeck(rng);
+  for (let i = 0; i < 4; i++) draw(g.player);
+  for (let i = 0; i < 4; i++) draw(g.enemy);
+  startTurn(g, "player");
+  g.log.push("The lanterns are lit. Your move, Stall Keeper!");
+  return g;
+}
+function draw(h) {
+  if (!h.deck.length) { h.deck = h.discard.splice(0); }
+  if (h.deck.length && h.hand.length < 8) h.hand.push(h.deck.pop());
+}
+function startTurn(g, who) {
+  const h = g[who];
+  g.active = who;
+  h.maxMana = Math.min(8, h.maxMana + 1);
+  h.mana = h.maxMana;
+  for (const m of h.board) m.ready = true;
+  draw(h);
+}
+function checkOver(g) {
+  if (g.enemy.life <= 0) g.over = "win";
+  else if (g.player.life <= 0) g.over = "loss";
+  return g.over;
+}
+function playCard(g, who, handIndex) {
+  const h = g[who], foe = g[who === "player" ? "enemy" : "player"];
+  const id = h.hand[handIndex];
+  if (!id) return { ok: false, why: "no card" };
+  const c = byId[id];
+  if (c.cost > h.mana) return { ok: false, why: "not enough lanterns" };
+  if (!c.spell && h.board.length >= 4) return { ok: false, why: "board full" };
+  h.hand.splice(handIndex, 1);
+  h.mana -= c.cost;
+  if (c.spell) {
+    h.discard.push(id);
+    applyFx(g, who, c.fx);
+    g.log.push(`${h.name} casts ${c.name}.`);
+  } else {
+    const m = { uid: uid++, cardId: id, atk: c.atk, hp: c.hp, maxHp: c.hp,
+                ready: c.kw === "haste" };
+    h.board.push(m);
+    if (c.fx) applyFx(g, who, c.fx, m);
+    g.log.push(`${h.name} plays ${c.name} (${c.atk}/${c.hp}).`);
+  }
+  checkOver(g);
+  return { ok: true };
+}
+function applyFx(g, who, fx, self) {
+  const h = g[who], foe = g[who === "player" ? "enemy" : "player"];
+  if (fx === "burn2") foe.life -= 2;
+  if (fx === "heal3") h.life = Math.min(h.maxLife, h.life + 3);
+  if (fx === "heal5") h.life = Math.min(h.maxLife, h.life + 5);
+  if (fx === "draw1") draw(h);
+  if (fx === "draw2") { draw(h); draw(h); }
+  if (fx === "wave") { for (const m of foe.board) m.hp -= 2; sweep(g); }
+  if (fx === "buffAll") for (const m of h.board) if (m !== self) { m.atk++; m.hp++; m.maxHp++; }
+}
+function sweep(g) {
+  for (const who of ["player", "enemy"]) {
+    const h = g[who];
+    for (const m of [...h.board]) if (m.hp <= 0) {
+      h.board.splice(h.board.indexOf(m), 1);
+      h.discard.push(m.cardId);
+      g.log.push(`${byId[m.cardId].name} leaves the stall.`);
+    }
+  }
+}
+function legalTargets(g, who) {
+  const foe = g[who === "player" ? "enemy" : "player"];
+  const taunts = foe.board.filter(m => byId[m.cardId].kw === "taunt");
+  return taunts.length ? taunts.map(m => m.uid) : [...foe.board.map(m => m.uid), "hero"];
+}
+// target: enemy minion uid or "hero"
+function attack(g, who, attackerUid, target) {
+  const h = g[who], foe = g[who === "player" ? "enemy" : "player"];
+  const a = h.board.find(m => m.uid === attackerUid);
+  if (!a || !a.ready) return { ok: false, why: "not ready" };
+  if (!legalTargets(g, who).includes(target)) return { ok: false, why: "taunt blocks" };
+  a.ready = false;
+  if (target === "hero") {
+    foe.life -= a.atk;
+    g.log.push(`${byId[a.cardId].name} hits ${foe.name} for ${a.atk}.`);
+  } else {
+    const d = foe.board.find(m => m.uid === target);
+    d.hp -= a.atk; a.hp -= d.atk;
+    g.log.push(`${byId[a.cardId].name} trades with ${byId[d.cardId].name}.`);
+    sweep(g);
+  }
+  checkOver(g);
+  return { ok: true };
+}
+// Greedy AI: play affordable cards (biggest first), then attack.
+function aiTurn(g) {
+  startTurn(g, "enemy");
+  let guard = 0;
+  while (!g.over && guard++ < 20) {
+    const idx = g.enemy.hand
+      .map((id, i) => [byId[id].cost, i])
+      .filter(([cost]) => cost <= g.enemy.mana)
+      .sort((a, b) => b[0] - a[0])[0];
+    if (!idx) break;
+    if (!playCard(g, "enemy", idx[1]).ok) break;
+  }
+  for (const m of [...g.enemy.board]) {
+    if (g.over || !m.ready) continue;
+    const targets = legalTargets(g, "enemy");
+    // Prefer a favourable trade: kill a minion and survive.
+    const trade = g.player.board.find(d =>
+      targets.includes(d.uid) && m.atk >= d.hp && d.atk < m.hp);
+    const taunt = g.player.board.find(d => targets.includes(d.uid) && byId[d.cardId].kw === "taunt");
+    attack(g, "enemy", m.uid, trade ? trade.uid : taunt ? taunt.uid : "hero");
+  }
+  if (!g.over) { g.turn++; startTurn(g, "player"); }
+}
+function score(g) {
+  return Math.max(0, g.player.life * 10 + g.player.board.length * 25 +
+    g.turn * 5 + (g.over === "win" ? 500 : 0));
+}
+
+const $ = id => document.getElementById(id);
+for (let i = 0; i < 14; i++) {
+  const s = document.createElement("span");
+  s.textContent = "🏮";
+  s.style.left = (3 + i * 7) + "%";
+  s.style.top = (i % 3) * 26 + "px";
+  s.style.animationDelay = (i * .37) + "s";
+  $("lanterns").append(s);
+}
+let g = null, selected = null, sound = true, busy = false;
+const AC = window.AudioContext ? new AudioContext() : null;
+function beep(f, t = .12) {
+  if (!sound || !AC) return;
+  const o = AC.createOscillator(), gn = AC.createGain();
+  o.frequency.value = f; o.type = "triangle";
+  gn.gain.setValueAtTime(.12, AC.currentTime);
+  gn.gain.exponentialRampToValueAtTime(.001, AC.currentTime + t);
+  o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + t);
+}
+$("soundBtn").onclick = () => { sound = !sound;
+  $("soundBtn").textContent = sound ? "🔊 Sound on" : "🔇 Sound off"; };
+
+function cardEl(id, opts = {}) {
+  const c = cardById(id), el = document.createElement("div");
+  el.className = "card" + (opts.cls ? " " + opts.cls : "");
+  el.style.setProperty("--suit", SUITS[c.suit].color);
+  el.innerHTML = `<div class="cost" title="Lantern cost">${c.cost}</div>
+    <div class="suit" title="${SUITS[c.suit].name}">${SUITS[c.suit].icon}</div>
+    <div class="art">${c.art}</div><div class="cname">${c.name}</div>
+    <div class="ctext">${c.text}</div>` +
+    (c.spell ? `<div class="stats"><span></span><span class="hp">SPELL</span></div>`
+      : `<div class="stats"><span class="atk">⚔ ${opts.atk ?? c.atk}</span>
+         <span class="hp ${(opts.hp ?? c.hp) < (opts.maxHp ?? c.hp) ? "hurt" : ""}">❤ ${opts.hp ?? c.hp}</span></div>`);
+  return el;
+}
+function heroEl(el, h, isEnemy) {
+  const targets = selected && isEnemy ? legalTargets(g, "player") : [];
+  el.innerHTML = `<div class="face ${targets.includes("hero") ? "targetable" : ""}"
+      title="${isEnemy ? "Attack Baron Bara" : h.name}">${h.art}</div>
+    <div><div class="hname">${h.name}</div>
+    <div class="life">❤ ${h.life} <small>/ ${h.maxLife} Life</small></div>
+    <div class="mana" title="Lanterns">${"🏮".repeat(h.mana)}${"·".repeat(Math.max(0, h.maxMana - h.mana))}
+      <small style="font-size:14px">${h.mana}/${h.maxMana}</small></div></div>
+    <div class="meta">🃏 Hand ${h.hand.length} · Deck ${h.deck.length}<br>
+      ${isEnemy ? "Baron Bara plots…" : "Score " + score(g)}</div>`;
+  if (isEnemy) el.querySelector(".face").onclick = () => tryAttack("hero");
+}
+function boardEl(el, h, isEnemy) {
+  el.innerHTML = "";
+  const targets = selected && isEnemy ? legalTargets(g, "player") : [];
+  for (const m of h.board) {
+    const cls = isEnemy
+      ? (targets.includes(m.uid) ? "targetable" : "")
+      : (selected === m.uid ? "selected" : m.ready ? "ready" : "sleepy");
+    const c = cardEl(m.cardId, { cls, atk: m.atk, hp: m.hp, maxHp: m.maxHp });
+    c.onclick = () => {
+      if (busy || g.over) return;
+      if (isEnemy) tryAttack(m.uid);
+      else if (m.ready) { selected = selected === m.uid ? null : m.uid; beep(660); render(); }
+    };
+    el.append(c);
+  }
+  for (let i = h.board.length; i < 4; i++) {
+    const s = document.createElement("div"); s.className = "slot"; s.textContent = "🏮"; el.append(s);
+  }
+}
+function render() {
+  heroEl($("enemyHero"), g.enemy, true);
+  heroEl($("playerHero"), g.player, false);
+  boardEl($("enemyBoard"), g.enemy, true);
+  boardEl($("playerBoard"), g.player, false);
+  const hand = $("hand"); hand.innerHTML = "";
+  g.player.hand.forEach((id, i) => {
+    const c = cardEl(id, { cls: cardById(id).cost > g.player.mana ? "unaffordable" : "" });
+    c.title = `Press ${i + 1} or click to play`;
+    c.onclick = () => tryPlay(i);
+    hand.append(c);
+  });
+  const eh = $("enemyHand"); eh.innerHTML = "";
+  for (const _ of g.enemy.hand) {
+    const b = document.createElement("div");
+    b.className = "card back"; b.style.width = "74px"; b.style.height = "102px";
+    b.style.fontSize = "30px"; b.textContent = "🏮"; b.title = "Baron Bara's hand";
+    eh.append(b);
+  }
+  $("turnBanner").textContent = g.over ? "Duel over"
+    : `Turn ${g.turn} — ${g.active === "player" ? "your move 🏮" : "Baron Bara…"}`;
+  $("log").innerHTML = g.log.slice(-30).map(l => "• " + l).join("<br>");
+  $("log").scrollTop = 1e6;
+  $("endBtn").disabled = busy || !!g.over;
+  if (g.over) showEnd();
+}
+function tryPlay(i) {
+  if (busy || g.over || g.active !== "player") return;
+  const r = playCard(g, "player", i);
+  if (!r.ok) { $("hint").textContent = "⚠ Cannot play that: " + r.why;
+    document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400); return; }
+  selected = null; beep(520); setTimeout(() => beep(780), 90); render();
+}
+function tryAttack(target) {
+  if (!selected || busy || g.over) return;
+  const r = attack(g, "player", selected, target);
+  if (!r.ok) { $("hint").textContent = "⚠ " + r.why + " — a Taunt ally guards the Baron!"; return; }
+  selected = null; beep(220, .18); render();
+}
+$("endBtn").onclick = () => {
+  if (busy || g.over) return;
+  busy = true; selected = null; render();
+  setTimeout(() => { aiTurn(g); busy = false; beep(440); render(); }, 650);
+};
+function showEnd() {
+  const win = g.over === "win";
+  $("endArt").textContent = win ? "🏆🏮🎉" : "🌧️🏮💸";
+  $("endTitle").textContent = win ? "You win the duel!" : "Baron Bara wins…";
+  $("endText").textContent = win
+    ? "The crowd cheers — your stall keeps the best corner of the night market!"
+    : "The lanterns dim. Baron Bara takes your corner… this time. Shuffle up and rematch!";
+  $("endScore").textContent =
+    `Final score ${score(g)} · Turns ${g.turn} · Your Life ${Math.max(0, g.player.life)} · Baron Life ${Math.max(0, g.enemy.life)}`;
+  $("endOverlay").classList.remove("hidden");
+  beep(win ? 880 : 196, .4);
+}
+function start(diff) {
+  g = newGame(Math.random, diff || $("difficulty").value);
+  selected = null; busy = false;
+  $("title").classList.add("hidden");
+  $("battle").classList.remove("hidden");
+  $("endOverlay").classList.add("hidden");
+  beep(660); render();
+}
+$("playBtn").onclick = () => start();
+$("rematchBtn").onclick = () => start(g.difficulty);
+$("menuBtn").onclick = () => { $("endOverlay").classList.add("hidden");
+  $("battle").classList.add("hidden"); $("title").classList.remove("hidden"); };
+document.addEventListener("keydown", e => {
+  if (!g || $("battle").classList.contains("hidden")) return;
+  if (e.key >= "1" && e.key <= "8") tryPlay(+e.key - 1);
+  if (e.key.toLowerCase() === "e") $("endBtn").click();
+  if (e.key.toLowerCase() === "r" && g.over) start(g.difficulty);
+});
+// Screenshot / demo states: ?state=battle|win|loss seeds a real mid-game board.
+const q = new URLSearchParams(location.search).get("state");
+if (q) {
+  let seed = 5; const rng = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  g = newGame(rng, "normal");
+  for (let t = 0; t < 5 && !g.over; t++) {
+    let i; while ((i = g.player.hand.findIndex(id => cardById(id).cost <= g.player.mana)) >= 0
+      && playCard(g, "player", i).ok) {}
+    for (const m of [...g.player.board]) if (m.ready) attack(g, "player", m.uid, "hero");
+    if (!g.over) aiTurn(g);
+  }
+  if (q === "win") { g.enemy.life = 0; g.over = "win"; }
+  if (q === "loss") { g.player.life = 0; g.over = "loss"; }
+  $("title").classList.add("hidden"); $("battle").classList.remove("hidden");
+  render();
+}
+window.__duel = { get game() { return g; }, start };
+</script></body></html>
